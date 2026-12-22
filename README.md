@@ -66,6 +66,9 @@ If you want to build a local production-ready version of the plugin you can run 
 
 ## Changelog
 
+#### 3.6.5
+* Bugfix - Performance Optimizer no longer reports a database index as missing when the column is already part of an existing index.
+
 #### 3.6.4
 * Prepend /bin/bash on commands that executes .sh script when adding as a Cron Job. This is to ensure bash is the shell script interpreter.
 * wp-cli command 'servebolt html-cache' now supports JSON output
