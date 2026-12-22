@@ -60,7 +60,7 @@ class DatabaseOptimizationActions extends SharedAjaxMethods
         $fullTableName = $validatedData['fullTableName'];
         $instance = DatabaseOptimizer::getInstance();
 
-        if ($instance->tableHasIndexOnColumn($fullTableName, $validatedData['column'])) {
+        if (DatabaseOptimizer::tableHasIndexOnColumn($fullTableName, $validatedData['column'])) {
             wp_send_json_success([
                 'message' => sprintf(__('Table "%s" already has index.', 'servebolt-wp'), $fullTableName)
             ]);

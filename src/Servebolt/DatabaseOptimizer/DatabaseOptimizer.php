@@ -713,16 +713,19 @@ class DatabaseOptimizer
 	}
 
 	/**
-	 * Check if a table has an index.
+	 * Check if a table has an index on a given column.
+	 *
+	 * Static so that it can be used without the constructor scheduling the table analysis cron event.
 	 *
 	 * @param string $tableName
 	 * @param string $columnName
 	 *
 	 * @return bool
 	 */
-	public function tableHasIndexOnColumn(string $tableName, string $columnName)
+	public static function tableHasIndexOnColumn(string $tableName, string $columnName)
     {
-		$indexes = $this->wpdb()->get_results("SHOW INDEX FROM {$tableName}");
+		global $wpdb;
+		$indexes = $wpdb->get_results("SHOW INDEX FROM {$tableName}");
 		if (is_array($indexes)) {
 			foreach ($indexes as $index) {
 				if (!isset($index->Column_name)) {
