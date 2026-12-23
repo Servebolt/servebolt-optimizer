@@ -81,6 +81,69 @@ class FullPageCacheTest extends ServeboltWPUnitTestCase
         $this->assertContains('Pragma: no-cache', $headers);
     }
 
+    /**
+     * @dataProvider commentAuthorCookiePrefixes
+     */
+    public function testThatPageIsNotCachedForReturningCommenter(string $cookiePrefix)
+    {
+        $_COOKIE[$cookiePrefix . COOKIEHASH] = 'test';
+        try {
+            $headers = $this->getHeadersForNewPost();
+        } finally {
+            unset($_COOKIE[$cookiePrefix . COOKIEHASH]);
+        }
+
+        $this->assertContains('No-cache-trigger: 4', $headers);
+        $this->assertContains('Cache-Control: max-age=0,no-cache,s-maxage=0', $headers);
+        $this->assertNotContains('Pragma: public', $headers);
+    }
+
+    public function commentAuthorCookiePrefixes(): array
+    {
+        return [
+            'name' => ['comment_author_'],
+            'email' => ['comment_author_email_'],
+            'url' => ['comment_author_url_'],
+        ];
+    }
+
+    public function testThatPreviewOfUnapprovedCommentIsNotCached()
+    {
+        $headers = $this->getHeadersForNewPost(['unapproved' => 1, 'moderation-hash' => 'test']);
+
+        $this->assertContains('No-cache-trigger: 4', $headers);
+        $this->assertContains('Cache-Control: max-age=0,no-cache,s-maxage=0', $headers);
+        $this->assertNotContains('Pragma: public', $headers);
+    }
+
+    public function testThatPageIsStillCachedWithoutCommentAuthorCookies()
+    {
+        // The cache headers can't be sent here since header_remove() fails after PHPUnit output, so check the action.
+        add_filter('sb_optimizer_fpc_send_sb_cache_headers', '__return_false');
+        $previousCacheCount = did_action('sb_optimizer_fpc_cache_headers');
+        $headers = $this->getHeadersForNewPost();
+        remove_filter('sb_optimizer_fpc_send_sb_cache_headers', '__return_false');
+
+        $this->assertGreaterThan($previousCacheCount, did_action('sb_optimizer_fpc_cache_headers'));
+        $this->assertNotContains('No-cache-trigger: 4', $headers);
+    }
+
+    /**
+     * Visit a new post with HTML Cache active, and return only the headers set during that visit.
+     */
+    private function getHeadersForNewPost(array $queryArgs = []): array
+    {
+        FullPageCacheSettings::htmlCacheToggleActive(true);
+        $postId = $this->factory()->post->create();
+        $instance = $this->setupHeaderTest();
+        $previousHeaderCount = count(FullPageCacheHeaders::getMockHeaders());
+
+        $this->go_to(add_query_arg($queryArgs, get_permalink($postId)));
+        $instance->setHeaders([get_post($postId)]);
+
+        return array_slice(FullPageCacheHeaders::getMockHeaders(), $previousHeaderCount);
+    }
+
     public function testThatPostGetsCachePurgedWhenAddedToHtmlCacheExclusion()
     {
         add_filter('sb_optimizer_is_hosted_at_servebolt', '__return_true');
