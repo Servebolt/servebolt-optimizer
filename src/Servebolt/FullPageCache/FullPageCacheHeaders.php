@@ -159,6 +159,16 @@ class FullPageCacheHeaders
             return $posts;
         }
 
+        // WordPress prefills the comment form with the details of returning commenters, and shows commenters their own
+        // comment while it awaits moderation, so the page is personal.
+        if ($this->hasCommentAuthorCookie() || $this->isUnapprovedCommentPreview()) {
+            $this->noCacheHeaders();
+            if ($debug) {
+                $this->header('No-cache-trigger: 4');
+            }
+            return $posts;
+        }
+
         global $wp_query;
         $postType = get_post_type();
 
@@ -277,6 +287,32 @@ class FullPageCacheHeaders
         return $string;
     }
     
+    /**
+     * Check if the visitor has any of the cookies WordPress uses to remember comment authors.
+     *
+     * @return bool
+     */
+    private function hasCommentAuthorCookie(): bool
+    {
+        foreach (['comment_author_', 'comment_author_email_', 'comment_author_url_'] as $cookiePrefix) {
+            if (!empty($_COOKIE[$cookiePrefix . COOKIEHASH])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Check if this is the preview of a comment awaiting moderation. WordPress redirects commenters who did not consent
+     * to cookies to this URL, so there are no comment author cookies to check for.
+     *
+     * @return bool
+     */
+    private function isUnapprovedCommentPreview(): bool
+    {
+        return !empty($_GET['unapproved']) && !empty($_GET['moderation-hash']);
+    }
+
     /**
      * Check if the current page is password protected.
      *
