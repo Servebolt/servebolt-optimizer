@@ -114,10 +114,8 @@ class DatabaseChecks
 		$table['name']  = $dbTable;
 		$table['table'] = $tableName;
 		$table['index'] = $index;
-		$indexes  = $wpdb->get_results( "SHOW INDEX FROM {$dbTable}" );
-		foreach ($indexes as $index) {
-			$table['has_index'] = ( $index->Column_name == $table['index'] );
-		}
+		// Use the same check as when creating the index, so that the two never disagree.
+		$table['has_index'] = DatabaseOptimizer::tableHasIndexOnColumn($dbTable, $index);
 		if ($blogId) {
             restore_current_blog();
         }
