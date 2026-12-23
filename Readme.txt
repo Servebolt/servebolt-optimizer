@@ -100,6 +100,7 @@ If you're a Servebolt client, please reach out to our Support Team and we'll be 
 
 = 3.6.5 =
 * Bugfix - Performance Optimizer no longer reports a database index as missing when the column is already part of an existing index.
+* Bugfix - Pages personalized for commenters (remembered name/email or a comment awaiting moderation) are no longer sent with public cache headers.
 
 = 3.6.4 =
 * Prepend /bin/bash on commands that executes .sh script when adding as a Cron Job. This is to ensure bash is the shell script interpreter.
